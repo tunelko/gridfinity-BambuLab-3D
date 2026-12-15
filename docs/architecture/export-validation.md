@@ -8,7 +8,7 @@ are unchanged.
 
 ## Automated checks
 
-Run `npm test -- src/gridfinity/exportBundle.test.ts src/gridfinity/export3mf.test.ts`.
+Run `pnpm test -- src/gridfinity/exportBundle.test.ts src/gridfinity/export3mf.test.ts`.
 On 2026-09-12 all 12 focused tests passed; the complete suite passed 56 tests
 across six files. The production application and documentation builds were
 also checked separately.
@@ -36,7 +36,7 @@ Run a production preview and launch Chromium with an isolated profile and
 loopback-only CDP. Supply a fresh empty directory writable by that browser:
 
 ```bash
-npm run preview -- --host 127.0.0.1 --port 4174 --strictPort
+pnpm run preview -- --host 127.0.0.1 --port 4174 --strictPort
 # In another terminal, with Chromium/CDP already running:
 node scripts/check-export-browser.mjs http://127.0.0.1:4174 /absolute/path/to/empty-download-directory
 ```

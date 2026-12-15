@@ -15,9 +15,9 @@ permissions:
   security-events: write
 
 jobs:
-  # Audit both locked trees. One high/critical finding fails its job.
-  npm-audit:
-    name: npm audit (${{ matrix.directory }})
+  # Audit all locked trees. One high/critical finding fails its job.
+  dependency-audit:
+    name: pnpm audit (${{ matrix.directory }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -34,10 +34,16 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - run: npm ci --ignore-scripts --no-audit
+      - name: Install pinned pnpm
+        working-directory: .
+        run: |
+          node scripts/install-pnpm.mjs "$RUNNER_TEMP/gridfinity-pnpm"
+          echo "$RUNNER_TEMP/gridfinity-pnpm" >> "$GITHUB_PATH"
 
-      - name: Run npm audit
-        run: npm audit --audit-level=high
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run pnpm audit
+        run: pnpm audit --audit-level=high
 
   # CodeQL static analysis (JavaScript/TypeScript)
   codeql:
@@ -110,9 +116,14 @@ jobs:
           # Hadolint uses error/warning/info/style, not CVSS severities.
           failure-threshold: warning
 
+      - name: Validate scanner report
+        id: report
+        if: always()
+        run: python3 scripts/validate-sarif.py hadolint-results.sarif
+
       - name: Upload Hadolint SARIF
         uses: github/codeql-action/upload-sarif@v4
-        if: always() && hashFiles('hadolint-results.sarif') != ''
+        if: always() && steps.report.outputs.valid == 'true'
         with:
           sarif_file: hadolint-results.sarif
           category: hadolint-${{ matrix.dockerfile }}
@@ -128,6 +139,7 @@ jobs:
         id: grype
         with:
           grype-version: v0.121.0
+          cache-db: true
           path: .
           severity-cutoff: high
           fail-build: 'true'
@@ -135,9 +147,14 @@ jobs:
           output-format: sarif
           output-file: grype-results.sarif
 
+      - name: Validate scanner report
+        id: report
+        if: always()
+        run: python3 scripts/validate-sarif.py grype-results.sarif
+
       - name: Upload Grype SARIF
         uses: github/codeql-action/upload-sarif@v4
-        if: always() && hashFiles('grype-results.sarif') != ''
+        if: always() && steps.report.outputs.valid == 'true'
         with:
           sarif_file: grype-results.sarif
           category: grype
@@ -156,7 +173,7 @@ jobs:
             context: .
             dockerfile: Dockerfile
           - service: docs
-            context: docs
+            context: .
             dockerfile: docs/Dockerfile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -173,6 +190,7 @@ jobs:
         uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2 # v7.4.0
         with:
           grype-version: v0.121.0
+          cache-db: true
           image: gridfinity-${{ matrix.service }}-${{ matrix.target }}:scan
           severity-cutoff: high
           fail-build: 'true'
@@ -180,9 +198,14 @@ jobs:
           output-format: sarif
           output-file: grype-image.sarif
 
+      - name: Validate scanner report
+        id: report
+        if: always()
+        run: python3 scripts/validate-sarif.py grype-image.sarif
+
       - name: Upload image SARIF
         uses: github/codeql-action/upload-sarif@v4
-        if: always() && hashFiles('grype-image.sarif') != ''
+        if: always() && steps.report.outputs.valid == 'true'
         with:
           sarif_file: grype-image.sarif
           category: grype-image-${{ matrix.service }}-${{ matrix.target }}

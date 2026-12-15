@@ -10,8 +10,8 @@ services:
 
   docs:
     build:
-      context: ./docs
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: docs/Dockerfile
       no_cache: true
     ports:
       - "4173:80"

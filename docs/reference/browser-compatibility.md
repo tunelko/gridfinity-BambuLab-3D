@@ -4,9 +4,11 @@ Gridfinity Builder requires WASM support and a modern browser with ES2020+ capab
 
 ## Verification Status
 
-The recorded geometry/export browser checks and the September 2026 documentation
-captures used Chromium 152. They are not a cross-browser certification. Firefox,
-Safari, Edge, and mobile devices have not been re-tested as part of this update.
+The 2026-12-15 checks used Chromium 159 on Linux: all-bin ZIP, selected-bin ZIP,
+fit-kit ZIP, direct 3MF, offline reload, and documentation search/navigation passed.
+The earlier documentation images used Chromium 152. These checks are not a
+cross-browser certification. Firefox, Safari, Edge, and mobile devices have not
+been re-tested as part of this update.
 Verify preview, export, and offline behaviour on the browser you intend to use.
 
 ## Requirements

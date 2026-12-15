@@ -12,16 +12,27 @@ No installation is required. Use a browser with WebAssembly, Web Workers, and We
 
 ### Prerequisites
 
-- Node.js 24, matching CI and Docker builds
-- The npm version bundled with Node.js 24
+- Node.js 24.24.0, matching `.nvmrc`, CI and Docker builds
+- pnpm 12.29.0, pinned in `package.json`
+
+On Linux x64 or ARM64, the same verified package-manager bootstrap used by CI
+is available after cloning the repository:
+
+```bash
+node scripts/install-pnpm.mjs "$HOME/.local/share/gridfinity-pnpm-12.29.0"
+export PATH="$HOME/.local/share/gridfinity-pnpm-12.29.0:$PATH"
+```
+
+Use a new installation directory for the bootstrap. Docker provides the fully
+verified build environment, including the rebuilt documentation compiler.
 
 ### Install & Run
 
 ```bash
 git clone https://github.com/tunelko/gridfinity-BambuLab-3D.git
 cd gridfinity-BambuLab-3D
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173) in your browser.
@@ -29,8 +40,8 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 ### Production Build
 
 ```bash
-npm run build
-npm run preview
+pnpm run build
+pnpm run preview
 ```
 
 The built files will be in the `dist/` directory, ready to serve with any static file server.
@@ -51,10 +62,10 @@ The default **ZIP (3MF + STL)** download includes `model.3mf` and one STL per pa
 ## Documentation and checks
 
 ```bash
-npm test
-npm run export:fit-test
-npm ci --prefix docs
-npm run build --prefix docs
+pnpm test
+pnpm run export:fit-test
+pnpm --dir docs install --frozen-lockfile
+pnpm --dir docs run build
 ```
 
 The fit kit is written to `artifacts/gridfinity-fit-test.3mf`. Documentation is built in `docs/.vitepress/dist/`. Automated checks do not replace slicer import and physical print checks.

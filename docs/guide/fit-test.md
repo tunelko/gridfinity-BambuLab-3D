@@ -29,7 +29,7 @@ includes the foot but excludes the lip.
 ## Generate from the repository
 
 ```bash
-npm run export:fit-test
+pnpm run export:fit-test
 ```
 
 The result is `artifacts/gridfinity-fit-test.3mf`. This generated file is ignored
@@ -38,7 +38,7 @@ mesh extraction and 3MF packaging functions as the app.
 
 ## Validation boundary
 
-`npm test` checks profile dimensions, clearance, contact at the default stacking
+`pnpm test` checks profile dimensions, clearance, contact at the default stacking
 seat, mesh connectivity, and the actual 3MF round trip. Physical fit remains
 unverified until these printed checks pass. See the
 [dimension reference](../reference/specification.md) for socket heights and datums.

@@ -1,8 +1,79 @@
 # Dependency advisory remediation
 
-The 2026-11-16 maintenance addresses the new critical zlib findings in all four service/stage images, the documentation Vite advisory, and the Go runtime embedded in esbuild. An empty audit or passing scan describes the advisories known at that time; the dated records below preserve earlier results.
+The latest maintenance is dated 2026-12-15. Security results describe the advisories and artifacts checked on that date; earlier records below are historical.
 
-## November 2026 remediation
+## December 2026 remediation
+
+The starting GitHub inventory contained **239 open alerts: 234 Code Scanning and
+5 Dependabot alerts**. Container findings repeated across two builders and two
+runtimes; they were not 239 independent defects in the application source.
+
+| Area | Correction |
+|---|---|
+| Runtime | Nginx 1.30.9 on Alpine 3.24, pinned by digest |
+| OS packages | OpenSSL 3.5.10-r0, BusyBox 1.37.0-r32 and zlib 1.4-r0 in every stage |
+| Node | 24.24.0 in `.nvmrc`, manifests, CI and Docker |
+| Package manager | pnpm 12.29.0, with SHA-512 verified bootstrap archives and bundled tar 8.1.8; remove npm and Yarn from builders |
+| Application build | Scoped Workbox glob 14.0.9 override, minimatch 11.0.13 and Terser 5.51.4; the obsolete cross-spawn subtree is removed |
+| Documentation compiler | Keep esbuild 0.25.12, rebuilt with Go 1.27.5 and x/sys 0.44.0; replace both installed binaries and discard the download cache |
+| Workflow | Audit both frozen pnpm lockfiles, cache Grype's database, validate SARIF before upload, and retain reports after scanner failure |
+
+The published npm releases still bundled affected tar 7. A direct tar 8 substitution
+failed installation because its API changed; that combination was rejected.
+The project now uses pnpm and committed `pnpm-lock.yaml` files instead of npm locks.
+This changes developer installation commands; it does not change the browser CAD
+engine or export formats. See the [upstream npm migration tracker](https://github.com/npm/cli/issues/10404),
+[Nginx advisories](https://nginx.org/en/security_advisories.html) and
+[Go compiler advisory](https://pkg.go.dev/vuln/GO-2026-7052).
+
+The bootstrap supports Linux x64 and ARM64, with glibc or musl. This maintenance
+exercised x64 on both libc variants; ARM64 was not executed. Build scripts are
+explicitly allowed for esbuild and sharp where required. The core-js installation
+notice is disabled; application code remains installed. The package manager's
+archives and version are pinned independently of dependency resolution.
+
+### Verification on 2026-12-15
+
+- Fresh frozen installations, TypeScript checking, application and documentation builds passed.
+- All 59 application tests passed, including geometry, mating, ZIP/STL/3MF export and workflow policy. The three-object fit kit was generated successfully.
+- Both dependency audits reported zero vulnerabilities, including development dependencies.
+- Grype 0.121.0, database built 2026-12-15, found zero vulnerabilities in the clean repository snapshot and zero high/critical findings in all four service/stage images. Each image retained three medium BusyBox package matches. No advisory was suppressed or dismissed.
+- Both Dockerfiles passed Hadolint at warning severity; Actionlint passed. The SARIF regression test covered eight cases, including empty, missing, truncated and valid reports with findings.
+- Chromium 159 verified four actual downloads: all-bin ZIP, selected-bin ZIP, fit-kit ZIP and direct 3MF. CRCs, STL triangle records, millimeter units and object counts passed with zero browser exceptions.
+- Offline reload passed with cached HTML, JS, CSS and WASM. Documentation logos in both themes, local search, result navigation and the dimensional reference passed.
+
+The remaining **CVE-2025-60876** affects BusyBox and appears against `busybox`,
+`busybox-binsh` and `ssl_client` in each image: twelve package/image matches for
+one advisory. No fixed Alpine 3.24 package was available. These medium findings
+remain visible. One high or critical finding still fails the workflow, including
+findings without a fix. Neither a passing scan nor this record certifies absence
+of unknown vulnerabilities.
+
+### Compatibility boundary
+
+| Area | Verified scope |
+|---|---|
+| Geometry and Gridfinity mating | Automated dimensions, topology, clearance and contact tests; geometry implementation unchanged |
+| ZIP, STL and 3MF | Browser downloads and structural checks; no independent 3MF certification or automated Bambu Studio/OrcaSlicer import |
+| Browser and offline use | Chromium 159 on Linux; Firefox, Safari, Edge and mobile devices not re-tested |
+| Printing | Physical calibration, material tolerances and printer-specific slicing still require the printable fit test |
+| Runtime | Static Nginx service; Node and package managers exist only in builders |
+
+### Nginx access review
+
+A separate read-only review covered 5,413 retained origin requests from December 9
+through December 15, UTC. There were 426 secret/repository probes rejected with
+400/403, no recorded 5xx responses and no observed worker crash. The 127 suspicious
+app requests returning 200 had response sizes consistent with the SPA shell;
+status 200 alone does not demonstrate access to a sensitive file. Logs do not
+retain response bodies and cannot establish the absence of compromise.
+
+The origin ports remain published on all interfaces. Restricting them requires
+confirming the external proxy/firewall topology first. The review did not identify
+that proxy; hostname-aware logs and bounded rotation remain operational follow-ups.
+No visitor IP addresses, query strings or credentials are included in this record.
+
+## November 2026 remediation (historical)
 
 | Finding or component | Correction |
 |---|---|
@@ -83,20 +154,23 @@ The rollback boundary is the two manifests/lockfiles, `.nvmrc`, both Dockerfiles
 
 On 2026-09-11, the application audit went from **11 reported vulnerable packages to 0**, and the documentation audit from **3 to 0**. Both full dependency trees were checked, not only production dependencies. The versions and results below are historical, not the current security status.
 
-## Reproduce the checks
+## Reproduce the current checks
 
 ```bash
-npm ci
-npm audit
-npm test
-npm run build
-npm run export:fit-test
-npm ci --prefix docs
-npm audit --prefix docs
-npm run build --prefix docs
+pnpm install --frozen-lockfile
+pnpm audit --audit-level=high
+pnpm test
+python3 scripts/test_validate_sarif.py
+pnpm run build
+pnpm run export:fit-test
+pnpm --dir docs install --frozen-lockfile
+pnpm --dir docs audit --audit-level=high
+pnpm --dir docs run build
 ```
 
-Use the Node release in `.nvmrc`, as in the Docker builds and CI. Commit both lockfiles; the docs Dockerfile uses `npm ci` instead of resolving a new dependency tree on every build.
+Use the Node release in `.nvmrc` and pnpm version in `package.json`. Commit both
+`pnpm-lock.yaml` files with their workspace configuration. Use the Docker builds
+to verify the OS packages and rebuilt documentation compiler as well.
 
 ## Changes and compatibility boundary
 
@@ -124,17 +198,17 @@ The browser and container checks for this maintenance unit are recorded in its c
 
 ## Blocking security policy
 
-The Security Scan workflow fails when npm audit or Grype reports **one or more high or critical vulnerabilities**. Lower-severity findings remain visible without failing those scanners. Scanner execution errors also fail the job; missing reports are not treated as evidence of a clean scan.
+The Security Scan workflow fails when pnpm audit or Grype reports **one or more high or critical vulnerabilities**. Lower-severity findings remain visible without failing those scanners. Scanner execution errors also fail the job; missing reports are not treated as evidence of a clean scan.
 
 | Check | Failure threshold and scope |
 |---|---|
-| npm audit | High or critical, in either the application or documentation dependency tree, including development dependencies. Both use `npm ci --ignore-scripts --no-audit` and their committed lockfiles before `npm audit --audit-level=high`. |
+| pnpm audit | High or critical in either dependency tree, including development dependencies. Both use `pnpm install --frozen-lockfile --ignore-scripts` before `pnpm audit --audit-level=high`. |
 | Grype | High or critical, including findings without an available fix. Scans the repository plus the build and runtime images of both services. |
 | Hadolint | Error or warning in both service Dockerfiles. These are lint levels, not CVSS high/critical classifications. Info/style findings remain advisory. |
 
-Independent jobs continue collecting findings after another job fails. Hadolint and Grype still upload an available SARIF report after failure; uploading the report does not turn the failed job green. No severity overrides, advisory dismissals, or new exclusions are added.
+Independent jobs continue collecting findings after another job fails. Hadolint and Grype still upload a valid SARIF report after failure; missing, empty or malformed reports fail validation and are not uploaded; uploading the report does not turn the failed job green. No severity overrides, advisory dismissals, or new exclusions are added.
 
-`npm test -- scripts/security-policy.test.mjs` checks the configured thresholds, both npm roots, failure propagation, SARIF upload conditions, patched Node pins, and image-scan coverage. It is a static policy regression test, not a YAML validator or an end-to-end GitHub runner test.
+`pnpm test -- scripts/security-policy.test.mjs` checks the configured thresholds, both dependency roots, failure propagation, SARIF upload conditions, patched Node pins, and image-scan coverage. It is a static policy regression test, not a YAML validator or an end-to-end GitHub runner test.
 
 Local verification on 2026-09-12:
 

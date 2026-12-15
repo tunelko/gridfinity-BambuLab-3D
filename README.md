@@ -53,13 +53,13 @@ See [export behaviour](docs/features/export.md), [download verification](docs/ar
 
 ## Run locally
 
-Use Node.js 24 and its bundled npm, matching the CI and container builds. The browser needs WebAssembly, Web Workers, and WebGL 2 for the 3D viewport.
+Use Node.js 24.24.0 (see `.nvmrc`) and pnpm 12.29.0, matching CI and container builds. The browser needs WebAssembly, Web Workers, and WebGL 2 for the 3D viewport.
 
 ```bash
 git clone https://github.com/tunelko/gridfinity-BambuLab-3D.git
 cd gridfinity-BambuLab-3D
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Open [localhost:5173](http://localhost:5173). Keep the development server local; use the production build for a public deployment.
@@ -67,11 +67,11 @@ Open [localhost:5173](http://localhost:5173). Keep the development server local;
 ### Build and test
 
 ```bash
-npm test
-npm run build
-npm run export:fit-test
-npm ci --prefix docs
-npm run build --prefix docs
+pnpm test
+pnpm run build
+pnpm run export:fit-test
+pnpm --dir docs install --frozen-lockfile
+pnpm --dir docs run build
 ```
 
 The application build is written to `dist/`, the documentation build to `docs/.vitepress/dist/`, and the printable test to `artifacts/gridfinity-fit-test.3mf`. Generated build and fit-test artifacts are not committed.

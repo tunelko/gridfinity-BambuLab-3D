@@ -6,5 +6,4 @@ dist
 artifacts
 .env*
 .git
-*.md
-!README.md
+*.antes-*

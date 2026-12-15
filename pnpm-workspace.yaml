@@ -1,0 +1,7 @@
+nodeLinker: hoisted
+overrides:
+  'workbox-build>glob': 14.0.9
+allowBuilds:
+  esbuild: true
+  sharp: true
+  core-js: false

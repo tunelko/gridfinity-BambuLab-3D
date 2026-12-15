@@ -17,13 +17,13 @@ describe('security workflow failure policy', () => {
     expect(workflow).not.toMatch(/continue-on-error:|\|\|\s*true/);
   });
 
-  it('audits both locked dependency trees and fails at high severity', () => {
-    const audit = job('npm-audit');
+  it('audits all locked dependency trees and fails at high severity', () => {
+    const audit = job('dependency-audit');
     expect(audit).toContain('directory: [., docs]');
     expect(audit).toContain('fail-fast: false');
     expect(audit).toContain('working-directory: ${{ matrix.directory }}');
-    expect(audit).toContain('npm ci --ignore-scripts --no-audit');
-    expect(audit).toContain('run: npm audit --audit-level=high');
+    expect(audit).toContain('pnpm install --frozen-lockfile --ignore-scripts');
+    expect(audit).toContain('run: pnpm audit --audit-level=high');
   });
 
   it('makes Hadolint errors and warnings fail its job', () => {
@@ -42,8 +42,8 @@ describe('security workflow failure policy', () => {
   });
 
   it('retains SARIF uploads after scanner failures', () => {
-    expect(job('hadolint')).toContain("if: always() && hashFiles('hadolint-results.sarif') != ''");
-    expect(job('grype')).toContain("if: always() && hashFiles('grype-results.sarif') != ''");
+    expect(job('hadolint')).toContain("if: always() && steps.report.outputs.valid == 'true'");
+    expect(job('grype')).toContain("if: always() && steps.report.outputs.valid == 'true'");
     expect(job('grype')).toContain('output-file: grype-results.sarif');
     expect(job('grype')).toContain('sarif_file: grype-results.sarif');
     expect(job('grype')).toContain('grype-version: v0.121.0');
@@ -51,7 +51,7 @@ describe('security workflow failure policy', () => {
 
   it('uses the patched Node release consistently in CI and Docker builders', () => {
     const version = readFileSync(new URL('../.nvmrc', import.meta.url), 'utf8').trim();
-    expect(version).toBe('24.22.3');
+    expect(version).toBe('24.24.0');
     for (const source of [workflow, ciWorkflow]) {
       expect(source).toContain('node-version-file: .nvmrc');
       expect(source).not.toMatch(/node-version:\s*24\b/);
@@ -60,15 +60,15 @@ describe('security workflow failure policy', () => {
     for (const path of ['../Dockerfile', '../docs/Dockerfile']) {
       const dockerfile = readFileSync(new URL(path, import.meta.url), 'utf8');
       expect(dockerfile).toContain(`FROM node:${version}-alpine3.24@sha256:`);
-      expect(dockerfile).toMatch(/^FROM nginx:1\.30\.6-alpine3\.24-slim@sha256:[a-f0-9]{64} AS runtime$/m);
-      expect(dockerfile).toContain('npm@11.21.1');
-      expect(dockerfile).toContain('undici@6.29.1 ip-address@10.7.4');
+      expect(dockerfile).toMatch(/^FROM nginx:1\.30\.9-alpine3\.24-slim@sha256:[a-f0-9]{64} AS runtime$/m);
+      expect(dockerfile).toContain('RUN node /opt/bootstrap/scripts/install-pnpm.mjs /opt/pnpm');
+      expect(dockerfile).toContain('/usr/local/lib/node_modules/npm');
     }
   });
 
   it('rebuilds the docs esbuild binary with a patched Go toolchain', () => {
     const dockerfile = readFileSync(new URL('../docs/Dockerfile', import.meta.url), 'utf8');
-    expect(dockerfile).toContain('FROM golang:1.27.4-alpine3.24@sha256:');
+    expect(dockerfile).toContain('FROM golang:1.27.5-alpine3.24@sha256:');
     expect(dockerfile).toContain('go get github.com/evanw/esbuild@v0.25.12 golang.org/x/sys@v0.44.0');
     expect(dockerfile).toContain('go build -o /out/esbuild github.com/evanw/esbuild/cmd/esbuild');
     expect(dockerfile).toContain('COPY --from=esbuild /out/esbuild /tmp/esbuild');
@@ -81,7 +81,7 @@ describe('security workflow failure policy', () => {
     expect(scan).toContain('service: [app, docs]');
     expect(scan).toContain('target: [build, runtime]');
     expect(scan).toContain('context: .');
-    expect(scan).toContain('context: docs');
+    expect(scan).toContain('dockerfile: docs/Dockerfile');
     expect(scan).toContain('docker build --pull');
     expect(scan).toContain('--target "${{ matrix.target }}"');
     expect(scan).toContain('image: gridfinity-${{ matrix.service }}-${{ matrix.target }}:scan');
@@ -89,7 +89,7 @@ describe('security workflow failure policy', () => {
     expect(scan).toContain('grype-version: v0.121.0');
     expect(scan).toContain("fail-build: 'true'");
     expect(scan).toContain("only-fixed: 'false'");
-    expect(scan).toContain("if: always() && hashFiles('grype-image.sarif') != ''");
+    expect(scan).toContain("if: always() && steps.report.outputs.valid == 'true'");
     expect(scan).toContain('category: grype-image-${{ matrix.service }}-${{ matrix.target }}');
   });
 });
