@@ -59,20 +59,6 @@ of unknown vulnerabilities.
 | Printing | Physical calibration, material tolerances and printer-specific slicing still require the printable fit test |
 | Runtime | Static Nginx service; Node and package managers exist only in builders |
 
-### Nginx access review
-
-A separate read-only review covered 5,413 retained origin requests from December 9
-through December 15, UTC. There were 426 secret/repository probes rejected with
-400/403, no recorded 5xx responses and no observed worker crash. The 127 suspicious
-app requests returning 200 had response sizes consistent with the SPA shell;
-status 200 alone does not demonstrate access to a sensitive file. Logs do not
-retain response bodies and cannot establish the absence of compromise.
-
-The origin ports remain published on all interfaces. Restricting them requires
-confirming the external proxy/firewall topology first. The review did not identify
-that proxy; hostname-aware logs and bounded rotation remain operational follow-ups.
-No visitor IP addresses, query strings or credentials are included in this record.
-
 ## November 2026 remediation (historical)
 
 | Finding or component | Correction |
